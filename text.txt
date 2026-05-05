@@ -1,0 +1,201 @@
+ullamjass@gmail.com
+aws@BM2006
+
+
+
+1)
+------------------------------------
+import json
+
+def lambda_handler(event, context):
+    a = event.get('num1', 0)
+    b = event.get('num2', 0)
+
+    result = a + b
+
+    return {
+        'statusCode': 200,
+        'body': json.dumps({
+            'sum': result
+        })
+    }
+
+
+
+{
+ "num1": 10,
+ "num2": 20
+}
+
+
+import boto3
+from uuid import uuid4
+
+dynamodb = boto3.resource('dynamodb')
+table = dynamodb.Table('newtable')
+
+def lambda_handler(event, context):
+
+    if 'Records' in event:
+        for record in event['Records']:
+
+            bucket_name = record['s3']['bucket']['name']
+            object_key = record['s3']['object']['key']
+            size = record['s3']['object'].get('size', -1)
+            event_name = record.get('eventName', 'Unknown')
+            event_time = record.get('eventTime', 'Unknown')
+
+            table.put_item(
+                Item={
+                    'unique': str(uuid4()),
+                    'Bucket': bucket_name,
+                    'Object': object_key,
+                    'Size': size,
+                    'Event': event_name,
+                    'EventTime': event_time
+                }
+            )
+
+    else:
+        print("No Records found in event")
+
+    return {
+        'statusCode': 200,
+        'body': 'Success'
+    }
+
+
+
+
+
+2)
+-------------------------------------
+
+{
+  "Version": "2008-10-17",
+  "Id": "__default_policy_ID",
+  "Statement": [
+    {
+      "Sid": "__default_statement_ID",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "*"
+      },
+      "Action": [
+        "SNS:Publish",
+        "SNS:RemovePermission",
+        "SNS:SetTopicAttributes",
+        "SNS:DeleteTopic",
+        "SNS:ListSubscriptionsByTopic",
+        "SNS:GetTopicAttributes",
+        "SNS:AddPermission",
+        "SNS:Subscribe"
+      ],
+      "Resource": "arn:aws:sns:us-east-1:305640835288:topic1",
+      "Condition": {
+        "StringEquals": {
+          "AWS:SourceAccount": "305640835288"
+        }
+      }
+    },
+    {
+      "Sid": "AllowS3Publish",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "s3.amazonaws.com"
+      },
+      "Action": "SNS:Publish",
+      "Resource": "arn:aws:sns:us-east-1:305640835288:topic1",
+      "Condition": {
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:s3:::bucket3-sns1"
+        },
+        "StringEquals": {
+          "aws:SourceAccount": "305640835288"
+        }
+      }
+    }
+  ]
+}
+
+
+
+
+
+
+
+
+
+
+{
+  "Version": "2012-10-17",
+  "Id": "__default_policy_ID",
+  "Statement": [
+    {
+      "Sid": "__owner_statement",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::305640835288:root"
+      },
+      "Action": "SQS:*",
+      "Resource": "arn:aws:sqs:us-east-1:305640835288:MyQueue"
+    },
+    {
+      "Sid": "topic-subscription-arn:aws:sns:us-east-1:305640835288:topic1",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "sns.amazonaws.com"
+      },
+      "Action": "SQS:SendMessage",
+      "Resource": "arn:aws:sqs:us-east-1:305640835288:MyQueue",
+      "Condition": {
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:sns:us-east-1:305640835288:topic1"
+        }
+      }
+    }
+  ]
+}
+
+
+
+def lambda_handler(event, context):
+    for record in event['Records']:
+        print("Message received from SQS:")
+        print(record['body'])
+
+    return {
+        'statusCode': 200,
+        'body': 'Processed successfully'
+    }
+
+3)
+------------------------
+
+sudo yum update -y
+sudo yum install httpd -y
+sudo systemctl start httpd
+sudo systemctl enable httpd
+echo "This is server1" | sudo tee /var/www/html/index.html
+
+
+Load Balancer Security Group
+
+Inbound rules:
+
+HTTP (80) from 0.0.0.0/0
+HTTPS (443) from 0.0.0.0/0 (if using HTTPS)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
